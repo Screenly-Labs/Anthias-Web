@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Anthias Web Kiosk</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+        max-width: 46rem;
+        line-height: 1.5;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 0.25rem;
+      }
+      p.lede {
+        margin: 0 0 1.5rem;
+        opacity: 0.75;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+      input[type='url'] {
+        width: 100%;
+        padding: 0.5rem 0.6rem;
+        font: inherit;
+        border: 1px solid rgba(128, 128, 128, 0.5);
+        border-radius: 0.4rem;
+        background: transparent;
+        color: inherit;
+      }
+      fieldset {
+        border: 1px solid rgba(128, 128, 128, 0.3);
+        border-radius: 0.5rem;
+        margin: 1.5rem 0;
+        padding: 1rem 1.25rem;
+      }
+      legend {
+        font-weight: 600;
+        padding: 0 0.4rem;
+      }
+      .switch {
+        display: flex;
+        gap: 0.6rem;
+        align-items: start;
+        margin: 0.75rem 0;
+      }
+      .switch label {
+        margin: 0;
+      }
+      .switch small {
+        display: block;
+        font-weight: 400;
+        opacity: 0.7;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        padding: 0.5rem 1rem;
+        border-radius: 0.4rem;
+        border: 0;
+        background: #7c30cd;
+        color: #fff;
+        cursor: pointer;
+      }
+      #status {
+        margin-left: 0.75rem;
+        opacity: 0.8;
+      }
+      .note {
+        font-size: 0.85rem;
+        opacity: 0.7;
+      }
+      .detected {
+        border: 1px solid rgba(128, 128, 128, 0.3);
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
+        margin-bottom: 1.5rem;
+        font-size: 0.9rem;
+      }
+      .detected code {
+        font-size: 0.95em;
+      }
+      details {
+        margin: 1.5rem 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        opacity: 0.8;
+      }
+      details p.note {
+        margin-top: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Anthias Web Kiosk</h1>
+    <p class="lede">
+      Nothing to set up. Open the player once and the extension finds it.
+    </p>
+
+    <div id="detected" class="detected">Waiting for the player…</div>
+
+    <form>
+      <fieldset>
+        <legend>Behaviour</legend>
+
+        <div class="switch">
+          <input type="checkbox" id="unblockFraming" />
+          <label for="unblockFraming">
+            Allow any site in a web asset
+            <small
+              >Removes X-Frame-Options and CSP frame-ancestors from framed
+              responses. Without this most sites render blank, and the player
+              has no way to detect that. Applies to the player's whole origin,
+              so avoid an origin shared with pages you care about.</small
+            >
+          </label>
+        </div>
+
+        <div class="switch">
+          <input type="checkbox" id="watchdog" />
+          <label for="watchdog">
+            Restart the player when it stops responding
+            <small
+              >Reload, then recreate the window, then restart the kiosk
+              session. Each step only runs when the previous one didn't
+              help.</small
+            >
+          </label>
+        </div>
+
+        <div class="switch">
+          <input type="checkbox" id="keepOpen" />
+          <label for="keepOpen">
+            Keep it open and on the player
+            <small
+              >Reopens the window if it is closed, and navigates back if the
+              tab leaves the player's origin.</small
+            >
+          </label>
+        </div>
+
+        <div class="switch">
+          <input type="checkbox" id="launchOnStartup" />
+          <label for="launchOnStartup">
+            Open the player when the browser starts
+            <small
+              >In a ChromeOS kiosk session the OS launches it instead, and the
+              extension detects that rather than opening a second
+              window.</small
+            >
+          </label>
+        </div>
+      </fieldset>
+
+      <details>
+        <summary>Advanced</summary>
+        <p class="note">
+          The player's address is learned automatically the first time it
+          runs. Set it by hand only if the extension has to open the player on
+          a device where it has never been opened.
+        </p>
+        <label for="playerUrl">Player URL override</label>
+        <input
+          type="url"
+          id="playerUrl"
+          placeholder="https://signage.example.com/"
+          spellcheck="false"
+        />
+      </details>
+
+      <p>
+        <button type="submit">Save</button>
+        <span id="status"></span>
+      </p>
+    </form>
+
+    <script type="module" src="dist/options.js"></script>
+  </body>
+</html>

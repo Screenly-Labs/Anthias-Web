@@ -1,0 +1,124 @@
+// Additions on top of the vendored Anthias stylesheet.
+//
+// Anything here is ours, not upstream's, so bin/sync-design.sh can
+// overwrite vendor/ without touching it.
+
+// Drag to reorder.
+//
+// The row being dragged stays in the table as a gap, and what follows
+// the cursor is a card rendered in a portal. That split is why the
+// overlay can look like something you picked up rather than a table row
+// tinted in place.
+.asset-table {
+  .drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: var(--radius-sm, 6px);
+    background: transparent;
+    color: inherit;
+    opacity: 0.5;
+    cursor: grab;
+    // Without this a touch drag scrolls the page instead of moving the
+    // row, and the gesture is cancelled halfway through.
+    touch-action: none;
+    transition: opacity var(--t-fast), background var(--t-fast);
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+      background: var(--surface-scrim-5, rgba(255, 255, 255, 0.06));
+    }
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  // The vacated slot. Dimmed rather than removed, so the list keeps its
+  // height and the other rows slide into place around it.
+  tbody tr.is-dragging {
+    opacity: 0.35;
+
+    td {
+      background: var(--surface-scrim-2, rgba(255, 255, 255, 0.03));
+    }
+  }
+}
+
+.asset-drag-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  min-width: 22rem;
+  max-width: 34rem;
+  border-radius: var(--radius-lg, 12px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #1f0029);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+  cursor: grabbing;
+
+  &__grip {
+    opacity: 0.4;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+
+    strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__duration {
+    margin-left: auto;
+    padding-left: 0.75rem;
+    font-size: 0.8rem;
+    opacity: 0.6;
+    white-space: nowrap;
+  }
+}
+
+// Navbar items are tabs, not prose links.
+//
+// The vendored stylesheet sets `text-decoration: none` on .app-tab-link
+// but its hover rule only changes the background, so the global
+// `a:hover { text-decoration: underline }` (one specificity point
+// higher, because of the pseudo-class) wins and every nav item picks up
+// an underline on hover. Same for the brand, which is an image link.
+.app-nav {
+  a.app-tab-link,
+  a.app-tab-link:hover,
+  a.app-tab-link:focus,
+  a.app-nav-brand,
+  a.app-nav-brand:hover {
+    text-decoration: none;
+  }
+}
+
+// The tab strip inside the asset dialog is buttons already, but the
+// same reasoning applies wherever a tab is rendered as a link.
+a.app-tab-link:hover {
+  text-decoration: none;
+}
+
+// Spacing inside the asset dialog.
+//
+// The tab strip carries `mb-4` in the markup and it does nothing: the
+// vendored stylesheet sets `.app-tabs { margin: 0 }` unlayered, and
+// unlayered rules beat anything in Tailwind's `@layer utilities`.
+// Wherever a vendored rule sets the same property, the utility is
+// silently dead and the fix belongs here.
+.modal-card .app-tabs {
+  margin-bottom: var(--space-4);
+}

@@ -1,0 +1,26 @@
+node_modules/
+
+# Build output. A bare `dist/` matches at any depth, so the extension's
+# build lands here too; `bun run build:extension` regenerates it.
+dist/
+dev-dist/
+
+# Packing the extension writes the CRX next to its private signing key.
+# Committing that key would let anyone publish updates as this
+# extension.
+*.pem
+*.crx
+
+# Vite reads these for VITE_BASE and the app store overrides. They are
+# per-machine, and one of them will eventually hold something private.
+.env
+.env.*
+!.env.example
+
+*.log
+coverage/
+
+.DS_Store
+.idea/
+.vscode/
+*.swp

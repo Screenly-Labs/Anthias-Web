@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Anthias Web Kiosk",
+  "version": "26.8.0",
+  "description": "Launches, supervises and unblocks the Anthias Web player.",
+  "minimum_chrome_version": "116",
+  "background": {
+    "service_worker": "dist/background.js",
+    "type": "module"
+  },
+  "options_page": "options.html",
+  "permissions": [
+    "alarms",
+    "declarativeNetRequestWithHostAccess",
+    "storage",
+    "tabs"
+  ],
+  "optional_permissions": [
+    "system.display"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "icons": {
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "dist/bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+// Anthias design system, vendored verbatim from upstream. Do not edit
+// files under vendor/ by hand; run bin/sync-design.sh instead.
+//
+// Fonts are pulled in from the @fontsource and @tabler packages in
+// main.tsx rather than through upstream's _fonts.scss, whose URLs point
+// at Django's /static/dist/ layout.
+@import './vendor/styles';

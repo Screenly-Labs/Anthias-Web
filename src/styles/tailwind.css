@@ -1,0 +1,10 @@
+/* Tailwind utility layer. The component classes (.app-btn, .surface,
+ * .stat-card, …) live in the vendored Anthias stylesheet, not here.
+ * Design tokens are synced from upstream by bin/sync-design.sh. */
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+@import './vendor/_tokens.css';
+
+@source '../**/*.ts';
+@source '../**/*.tsx';
+@source '../../index.html';
