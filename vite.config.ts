@@ -54,10 +54,19 @@ export default defineConfig({
         scope: base,
         icons: [
           {
-            src: 'icons/square-dark.svg',
+            src: 'icons/favicon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'any',
+          },
+          // Maskable icons are cropped to whatever shape the launcher
+          // uses, so this one carries the background the round crop
+          // would otherwise leave transparent.
+          {
+            src: 'icons/favicon-solid.svg',
+            sizes: 'any',
+            type: 'image/svg+xml',
+            purpose: 'maskable',
           },
         ],
       },
