@@ -6,6 +6,7 @@
 // can reload or restart it. The page half is the weaker of the two by
 // definition: a process that has crashed cannot report that it crashed.
 
+import { debugLog } from '../lib/log.ts'
 import { sendHeartbeat } from '../platform/extension.ts'
 import type { HeartbeatIn, HeartbeatOut } from './heartbeat.worker.ts'
 
@@ -44,7 +45,18 @@ export class Heartbeat {
         { type: 'module' },
       )
       this.#worker.onmessage = (event: MessageEvent<HeartbeatOut>) => {
-        if (event.data.type === 'stalled') options.onStall(event.data.gapMs)
+        const message = event.data
+        if (message.type === 'stalled') {
+          options.onStall(message.gapMs)
+          return
+        }
+        // Worth a line in the log but not in the error list: a screen
+        // that slept overnight is not a fault, and burying real stalls
+        // under one entry per morning would waste the log.
+        debugLog(
+          'player',
+          `Resumed after ${Math.round(message.gapMs / 1000)}s suspended`,
+        )
       }
       this.#post({ type: 'configure', thresholdMs: threshold })
     } catch {
