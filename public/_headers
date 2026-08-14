@@ -1,0 +1,11 @@
+# The worker decides when a device picks up a new build, so it must never
+# be served from a stale cache. Everything else is content-hashed and can
+# be cached hard.
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

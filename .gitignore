@@ -20,6 +20,9 @@ dev-dist/
 *.log
 coverage/
 
+# Editor and agent tooling. The dev server is `bun run dev`; anything
+# that wraps it belongs to whoever is doing the wrapping.
+.claude/
 .DS_Store
 .idea/
 .vscode/

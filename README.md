@@ -69,6 +69,9 @@ Any static host over HTTPS. GitHub Pages is wired up in
 `.github/workflows/deploy.yml`; keep the repository's Pages source set to
 "GitHub Actions", since a branch source would run the artifact through Jekyll.
 
+Other hosts, with manual-only workflows for Cloudflare Pages, Netlify and
+Vercel, are covered in [docs/hosting.md](docs/hosting.md).
+
 Routes are real paths, which a static host cannot rewrite to
 `index.html`. The build copies the app to `404.html`, which is what
 GitHub Pages serves for a path it cannot find, so a deep link renders the
@@ -88,6 +91,7 @@ Two constraints worth knowing before choosing an origin:
 
 ## Documentation
 
+- [docs/hosting.md](docs/hosting.md) — where to deploy it, and what each host costs you
 - [docs/parity.md](docs/parity.md) — what works, what differs, what is dropped
 - [docs/extension.md](docs/extension.md) — the optional kiosk extension
 - [docs/autoplay.md](docs/autoplay.md) — getting sound out of a browser
