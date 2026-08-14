@@ -1,3 +1,6 @@
+import { copyFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
@@ -8,48 +11,21 @@ import { VitePWA } from 'vite-plugin-pwa'
 // custom-domain build is the same command with VITE_BASE=/.
 const base = process.env.VITE_BASE ?? '/Anthias-Web/'
 
-// A static host cannot rewrite `…/manage/settings` to index.html, so a
-// path URL would hit the host's own 404 page and tell the reader
-// nothing. GitHub Pages serves this file for anything it cannot find
-// under the site, and it forwards the request into the hash route the
-// app actually uses. The service worker does the same translation once
-// it is installed; see src/platform/hashRedirect.ts.
+// A static host cannot rewrite `…/manage/settings` to index.html, and
+// the routes are real paths. GitHub Pages answers anything it cannot
+// find under the site with 404.html, so that file is the app itself:
+// the deep link renders the page it names, at the URL it was given.
+//
+// The status is 404 rather than 200, which is the price of a host with
+// no rewrite rules. It only applies to a cold visit, since the service
+// worker answers navigations from the precached shell once installed.
 function notFoundPage() {
   return {
     name: 'anthias-404',
     apply: 'build' as const,
-    generateBundle(this: { emitFile: (file: unknown) => void }) {
-      this.emitFile({
-        type: 'asset',
-        fileName: '404.html',
-        source: `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Anthias Web</title>
-    <script>
-      (function () {
-        var base = ${JSON.stringify(base)}
-        var path = location.pathname
-        if (path.indexOf(base) === 0) {
-          var rest = path.slice(base.length).replace(/^index\.html$/, '')
-          if (rest && (!location.hash || location.hash === '#')) {
-            location.replace(base + '#/' + rest + location.search)
-          } else {
-            location.replace(base + location.search + location.hash)
-          }
-        } else {
-          location.replace(base)
-        }
-      })()
-    </script>
-  </head>
-  <body>
-    <p>Redirecting to the player…</p>
-  </body>
-</html>
-`,
-      })
+    writeBundle(options: { dir?: string }) {
+      const outDir = options.dir ?? 'dist'
+      copyFileSync(join(outDir, 'index.html'), join(outDir, '404.html'))
     },
   }
 }

@@ -1,8 +1,13 @@
-// Routes. Hash routing on purpose: a GitHub Pages project site has no
-// rewrite rules, so a history-routed deep link would 404.
+// Routes.
+//
+// Real paths, not a hash. A static host has no rewrite rules, so a deep
+// link is a file that does not exist: the build answers that with a
+// 404.html carrying the same app, and the service worker serves the
+// shell for any navigation once it is installed.
 
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
+import { BASE } from '../platform/paths.ts'
 import { Layout } from './components/Layout.tsx'
 import { PinGate } from './PinGate.tsx'
 import { PlayerScreen } from './PlayerScreen.tsx'
@@ -14,7 +19,7 @@ import { ToastProvider } from './toasts.tsx'
 
 export function App() {
   return (
-    <HashRouter>
+    <BrowserRouter basename={BASE}>
       <AppProvider>
         <ToastProvider>
           <Routes>
@@ -35,6 +40,6 @@ export function App() {
           </Routes>
         </ToastProvider>
       </AppProvider>
-    </HashRouter>
+    </BrowserRouter>
   )
 }

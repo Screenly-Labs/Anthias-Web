@@ -24,8 +24,9 @@ with ChromeOS kiosk as the primary deployment target.
 - Backs up and restores as a single zip, which is also how a library moves
   between origins.
 
-Routes: `#/` plays, `#/manage` manages. Reach the management UI with Ctrl+M,
-Escape, or five taps in the top-right corner.
+Routes: `/` plays, `/manage` manages. Reach the management UI with Ctrl+M,
+Escape, or five taps in the top-right corner; the splash names both when
+nothing is scheduled.
 
 ## Development
 
@@ -68,11 +69,13 @@ Any static host over HTTPS. GitHub Pages is wired up in
 `.github/workflows/deploy.yml`; keep the repository's Pages source set to
 "GitHub Actions", since a branch source would run the artifact through Jekyll.
 
-Routes live behind a `#`, because a static host cannot rewrite
-`…/manage/settings` to `index.html`. The build emits a `404.html` that
-forwards a path URL into the matching hash route, so a mistyped or
-outdated link still lands in the app rather than on the host's own error
-page; the service worker does the same once it is installed.
+Routes are real paths, which a static host cannot rewrite to
+`index.html`. The build copies the app to `404.html`, which is what
+GitHub Pages serves for a path it cannot find, so a deep link renders the
+page it names. The response carries a 404 status on that first cold
+visit; once the service worker is installed it answers navigations from
+the precached shell with a 200. A host with rewrite rules (nginx
+`try_files`, Netlify) makes the 404.html copy redundant.
 
 Two constraints worth knowing before choosing an origin:
 

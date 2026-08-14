@@ -48,7 +48,7 @@ there is no command line to add flags to.
   `com.google.Chrome`.
 
 Check it applied at `chrome://policy`. The player itself tells you at
-`#/manage/system`: Storage reports a figure, and Service worker reads
+`/manage/system`: Storage reports a figure, and Service worker reads
 "active".
 
 ## Unmanaged devices: a launch flag

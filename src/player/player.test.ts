@@ -35,6 +35,8 @@ describe('player settings', () => {
 
     expect(root.textContent).toContain('Nothing scheduled right now')
     expect(root.textContent).toContain('Lobby screen 3')
+    // An empty screen is when somebody needs to find the way in.
+    expect(root.textContent).toContain('Press Esc or Ctrl+M')
     player.destroy()
   })
 
@@ -63,7 +65,8 @@ describe('player settings', () => {
     await afterATurn()
 
     expect(root.textContent).toContain('Nothing scheduled right now')
-    expect(root.querySelectorAll('p')).toHaveLength(1)
+    // The status line and the hint, with no empty name line between.
+    expect(root.querySelectorAll('p')).toHaveLength(2)
     player.destroy()
   })
 

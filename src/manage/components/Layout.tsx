@@ -4,7 +4,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 
-import { appUrl } from '../../platform/paths.ts'
+import { BASE, appUrl } from '../../platform/paths.ts'
 import { useSettings } from '../state.tsx'
 
 export function Layout() {
@@ -17,7 +17,7 @@ export function Layout() {
       <nav className="app-nav fixed top-0 inset-x-0 z-50">
         <div className="app-container flex flex-wrap items-center gap-3 py-3">
           <a
-            href="#/manage"
+            href={`${BASE}manage`}
             className="app-nav-brand"
             onClick={(event) => {
               event.preventDefault()
@@ -70,7 +70,7 @@ export function Layout() {
 
               <li className="app-tab-item">
                 <a
-                  href="#/"
+                  href={BASE}
                   className="app-tab-link"
                   onClick={(event) => {
                     event.preventDefault()
