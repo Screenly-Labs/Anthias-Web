@@ -68,6 +68,12 @@ Any static host over HTTPS. GitHub Pages is wired up in
 `.github/workflows/deploy.yml`; keep the repository's Pages source set to
 "GitHub Actions", since a branch source would run the artifact through Jekyll.
 
+Routes live behind a `#`, because a static host cannot rewrite
+`…/manage/settings` to `index.html`. The build emits a `404.html` that
+forwards a path URL into the matching hash route, so a mistyped or
+outdated link still lands in the app rather than on the host's own error
+page; the service worker does the same once it is installed.
+
 Two constraints worth knowing before choosing an origin:
 
 - The player needs a secure context. On a plain `http://` LAN address it does

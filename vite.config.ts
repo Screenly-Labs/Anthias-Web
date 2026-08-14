@@ -8,6 +8,52 @@ import { VitePWA } from 'vite-plugin-pwa'
 // custom-domain build is the same command with VITE_BASE=/.
 const base = process.env.VITE_BASE ?? '/Anthias-Web/'
 
+// A static host cannot rewrite `…/manage/settings` to index.html, so a
+// path URL would hit the host's own 404 page and tell the reader
+// nothing. GitHub Pages serves this file for anything it cannot find
+// under the site, and it forwards the request into the hash route the
+// app actually uses. The service worker does the same translation once
+// it is installed; see src/platform/hashRedirect.ts.
+function notFoundPage() {
+  return {
+    name: 'anthias-404',
+    apply: 'build' as const,
+    generateBundle(this: { emitFile: (file: unknown) => void }) {
+      this.emitFile({
+        type: 'asset',
+        fileName: '404.html',
+        source: `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Anthias Web</title>
+    <script>
+      (function () {
+        var base = ${JSON.stringify(base)}
+        var path = location.pathname
+        if (path.indexOf(base) === 0) {
+          var rest = path.slice(base.length).replace(/^index\.html$/, '')
+          if (rest && (!location.hash || location.hash === '#')) {
+            location.replace(base + '#/' + rest + location.search)
+          } else {
+            location.replace(base + location.search + location.hash)
+          }
+        } else {
+          location.replace(base)
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <p>Redirecting to the player…</p>
+  </body>
+</html>
+`,
+      })
+    },
+  }
+}
+
 export default defineConfig({
   base,
   // Honour an assigned PORT so the dev server can move off 5173 when
@@ -31,6 +77,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwind(),
+    notFoundPage(),
     VitePWA({
       // injectManifest hands us the precache list and compiles our own
       // service worker. The runtime is hand-rolled (no workbox) because
@@ -75,7 +122,9 @@ export default defineConfig({
         // hls.js is half a megabyte and only ever needed for a stream,
         // which needs the network anyway. It loads on demand instead of
         // being pushed to every device at install.
-        globIgnores: ['**/hls-*.js'],
+        // 404.html only ever redirects, and the worker does that job
+        // itself once installed, so caching it would be dead weight.
+        globIgnores: ['**/hls-*.js', '**/404.html'],
       },
       devOptions: {
         enabled: true,

@@ -8,6 +8,7 @@
 // something a generic caching strategy covers.
 
 import { OpfsVfs } from './data/vfs.ts'
+import { hashRedirectTarget } from './platform/hashRedirect.ts'
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null }>
@@ -21,6 +22,7 @@ const MEDIA_DIR = 'media'
  * arrives as a request for `${scope}`, which never matches the
  * `${scope}index.html` precache key, so the two are bridged here. */
 const INDEX_URL = new URL('index.html', self.registration.scope).href
+const BASE = new URL(self.registration.scope).pathname
 
 const vfs = new OpfsVfs()
 
@@ -77,6 +79,16 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
+    // A path route reaches the shell with no hash, so the router would
+    // render the player rather than the page that was asked for. The
+    // generated 404.html does the same translation for a device that
+    // has not installed this worker yet.
+    const target = hashRedirectTarget(url.pathname, url.search, url.hash, BASE)
+    if (target) {
+      event.respondWith(Promise.resolve(Response.redirect(target, 302)))
+      return
+    }
+
     event.respondWith(serveNavigation(request))
     return
   }
