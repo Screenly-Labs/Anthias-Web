@@ -55,6 +55,7 @@ jobs:
       # artifact the tests ran against.
       - run: bun run build
         env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           VITE_BASE: /
 
       - name: Publish

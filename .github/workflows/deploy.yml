@@ -30,6 +30,7 @@ jobs:
       # domain, add public/CNAME and set VITE_BASE to /.
       - run: bun run build
         env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           VITE_BASE: ${{ vars.VITE_BASE || '/Anthias-Web/' }}
       - uses: actions/upload-pages-artifact@v3
         with:

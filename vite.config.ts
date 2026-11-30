@@ -6,6 +6,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
+import { version } from './package.json' with { type: 'json' }
 
 // GitHub Pages project sites serve from a subpath, so every URL the app
 // builds at runtime has to go through import.meta.env.BASE_URL. The
@@ -61,6 +63,7 @@ export default defineConfig({
     'import.meta.env.VITE_GIT_BRANCH': JSON.stringify(build.branch),
     'import.meta.env.VITE_GIT_COMMIT': JSON.stringify(build.commit),
   },
+  build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? 'hidden' : false },
   // Honour an assigned PORT so the dev server can move off 5173 when
   // something else has it.
   server: { port: Number(process.env.PORT) || 5173 },
@@ -123,6 +126,9 @@ export default defineConfig({
         ],
       },
       injectManifest: {
+        // The worker builds after the Sentry upload hook and has no SDK.
+        // Do not leave a worker map in the published artifact.
+        sourcemap: false,
         globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
         // hls.js is half a megabyte and only ever needed for a stream,
         // which needs the network anyway. It loads on demand instead of
@@ -136,5 +142,14 @@ export default defineConfig({
         type: 'module',
       },
     }),
+    // With no token, do not generate maps or contact Sentry at build time.
+    ...(process.env.SENTRY_AUTH_TOKEN ? [sentryVitePlugin({
+      org: 'screenly-labs',
+      project: 'anthias-web',
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      telemetry: false,
+      release: { name: version, create: true, finalize: true },
+      sourcemaps: { filesToDeleteAfterUpload: ['dist/**/*.map'] },
+    })] : []),
   ],
 })
