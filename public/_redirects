@@ -1,7 +1,3 @@
-# Cloudflare Pages and Netlify: every path is a route, so the app answers
-# all of them and the router decides what to render. Static files are
-# matched first, so this never shadows an asset.
-#
-# GitHub Pages ignores this file and falls back to the 404.html copy the
-# build emits, which does the same job with a 404 status.
-/*    /index.html   200
+# Cloudflare Pages: serve the app shell for client routes.
+# Existing static assets take precedence.
+/* /index.html 200

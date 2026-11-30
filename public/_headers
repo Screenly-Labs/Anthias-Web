@@ -1,3 +1,10 @@
+# Web-screens spec §14.2 (Anthias PR #3537 @ f5a780a).
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://relay.anthias.io wss://relay.anthias.io https://www.google-analytics.com https://o4512299107287040.ingest.us.sentry.io https:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; frame-src https:; worker-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
 # The worker decides when a device picks up a new build, so it must never
 # be served from a stale cache. Everything else is content-hashed and can
 # be cached hard.

@@ -45,9 +45,7 @@ bun run build:extension
 Tests run under happy-dom (registered in `test/happydom.ts`, wired up through
 `bunfig.toml`), so the stage and renderers can be exercised without a browser.
 
-The dev server runs at the project-site base path (`/Anthias-Web/`) so subpath
-bugs show up locally rather than after a deploy. Build for a custom domain
-with `VITE_BASE=/ bun run build`.
+The dev server and production build both serve from `/`.
 
 ## Design system
 
@@ -65,20 +63,15 @@ Without `ANTHIAS_REPO` the script shallow-clones upstream at `ANTHIAS_REF`
 
 ## Hosting
 
-Any static host over HTTPS. GitHub Pages is wired up in
-`.github/workflows/deploy.yml`; keep the repository's Pages source set to
-"GitHub Actions", since a branch source would run the artifact through Jekyll.
+The managed player is hosted at **https://web.anthias.io** on Cloudflare Pages.
+`.github/workflows/deploy-cloudflare.yml` publishes production on pushes to
+`master`, or a manual run from `master`. See [docs/hosting.md](docs/hosting.md)
+for project, custom-domain and credential setup.
 
-Other hosts, with manual-only workflows for Cloudflare Pages, Netlify and
-Vercel, are covered in [docs/hosting.md](docs/hosting.md).
-
-Routes are real paths, which a static host cannot rewrite to
-`index.html`. The build copies the app to `404.html`, which is what
-GitHub Pages serves for a path it cannot find, so a deep link renders the
-page it names. The response carries a 404 status on that first cold
-visit; once the service worker is installed it answers navigations from
-the precached shell with a 200. A host with rewrite rules (nginx
-`try_files`, Netlify) makes the 404.html copy redundant.
+Cloudflare serves deep links through the `public/_redirects` SPA rewrite. `public/_headers`
+sets the web-screens CSP as an HTTP header, including `frame-ancestors 'none'`;
+`index.html` also retains the meta policy. The service worker serves the
+precached shell for offline navigations.
 
 Two constraints worth knowing before choosing an origin:
 
@@ -118,7 +111,7 @@ own property with `VITE_ANALYTICS_MEASURE_ID` and `VITE_ANALYTICS_API_SECRET`.
 
 ## Documentation
 
-- [docs/hosting.md](docs/hosting.md) — where to deploy it, and what each host costs you
+- [docs/hosting.md](docs/hosting.md) — Cloudflare production deployment and headers
 - [docs/parity.md](docs/parity.md) — what works, what differs, what is dropped
 - [docs/extension.md](docs/extension.md) — the optional kiosk extension
 - [docs/autoplay.md](docs/autoplay.md) — getting sound out of a browser
@@ -146,7 +139,7 @@ an override, production builds use the Anthias Web project's public DSN. Offline
 screens queue up to 30 already-sanitised reports in IndexedDB and retry when online.
 
 Add the **`SENTRY_AUTH_TOKEN` repository secret** to enable source map uploads in
-all four deploy workflows. Use a token authorised for `screenly-labs/anthias-web`;
+the Cloudflare deploy workflow. Use a token authorised for `screenly-labs/anthias-web`;
 it is used only at build time, never exposed as a `VITE_` variable. Without it,
 builds skip uploading and generate no source maps. With it, hidden maps upload
 through `@sentry/vite-plugin` and are deleted before publishing `dist`.

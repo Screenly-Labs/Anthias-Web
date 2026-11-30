@@ -30,9 +30,8 @@ self.addEventListener('install', (event) => {
       const cache = await caches.open(SHELL_CACHE)
 
       // Fetched with cache: 'reload' so the HTTP cache can't satisfy the
-      // precache. GitHub Pages serves index.html with max-age=600, and a
-      // stale copy would reference hashed assets that activate() has
-      // just evicted.
+      // precache. A stale shell would reference hashed assets that
+      // activate() has just evicted.
       await Promise.all(
         self.__WB_MANIFEST.map(async (entry) => {
           const response = await fetch(

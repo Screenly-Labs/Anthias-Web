@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -9,29 +8,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { version } from './package.json' with { type: 'json' }
 
-// GitHub Pages project sites serve from a subpath, so every URL the app
-// builds at runtime has to go through import.meta.env.BASE_URL. The
-// custom-domain build is the same command with VITE_BASE=/.
-const base = process.env.VITE_BASE ?? '/Anthias-Web/'
-
-// A static host cannot rewrite `…/manage/settings` to index.html, and
-// the routes are real paths. GitHub Pages answers anything it cannot
-// find under the site with 404.html, so that file is the app itself:
-// the deep link renders the page it names, at the URL it was given.
-//
-// The status is 404 rather than 200, which is the price of a host with
-// no rewrite rules. It only applies to a cold visit, since the service
-// worker answers navigations from the precached shell once installed.
-function notFoundPage() {
-  return {
-    name: 'anthias-404',
-    apply: 'build' as const,
-    writeBundle(options: { dir?: string }) {
-      const outDir = options.dir ?? 'dist'
-      copyFileSync(join(outDir, 'index.html'), join(outDir, '404.html'))
-    },
-  }
-}
+// Cloudflare Pages serves the app at the root of web.anthias.io.
+const base = '/'
 
 // Stamped into the build for the analytics event's version_name,
 // branch and commit_short (src/platform/analytics.ts). The env vars win
@@ -85,7 +63,6 @@ export default defineConfig({
   plugins: [
     react(),
     tailwind(),
-    notFoundPage(),
     VitePWA({
       // injectManifest hands us the precache list and compiles our own
       // service worker. The runtime is hand-rolled (no workbox) because
@@ -95,7 +72,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       // Registration happens explicitly in main.tsx so the scope matches
-      // `base` on both hosting layouts.
+      // the application base.
       injectRegister: null,
       manifest: {
         name: 'Anthias Web',
@@ -133,9 +110,7 @@ export default defineConfig({
         // hls.js is half a megabyte and only ever needed for a stream,
         // which needs the network anyway. It loads on demand instead of
         // being pushed to every device at install.
-        // 404.html only ever redirects, and the worker does that job
-        // itself once installed, so caching it would be dead weight.
-        globIgnores: ['**/hls-*.js', '**/404.html'],
+        globIgnores: ['**/hls-*.js'],
       },
       devOptions: {
         enabled: true,

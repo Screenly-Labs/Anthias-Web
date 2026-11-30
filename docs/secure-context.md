@@ -23,7 +23,7 @@ not available. Prefer the real fixes:
   certificate through a DNS-01 challenge without exposing the box.
 - Serve from `localhost` on the device, with the built files on the device
   itself. A signage player with no server is well suited to this.
-- Use the hosted deployment, GitHub Pages or otherwise, which is HTTPS by
+- Use the hosted deployment at `https://web.anthias.io`, which is HTTPS by
   default.
 
 ## Managed devices: the policy

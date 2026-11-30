@@ -1,107 +1,57 @@
 # Hosting
 
-Any static host over HTTPS will serve this. What separates them, for a
-signage player specifically:
+The managed player is deployed only to Cloudflare Pages at
+**https://web.anthias.io**. The app is built at `/` in development and production.
 
-- **A real SPA rewrite.** Routes are paths, so `…/manage/settings` has to
-  return the app. A host that can rewrite serves it with a 200; GitHub
-  Pages cannot, so the build copies the app to `404.html` and the same
-  link arrives with a 404 status.
-- **Control over `sw.js` caching.** The service worker decides when a
-  device picks up a new build. If a CDN serves a stale worker, screens
-  stay on the old build until the cache expires, and nobody is standing
-  next to them to reload.
-- **A root domain.** `VITE_BASE` defaults to the `/Anthias-Web/` subpath
-  a GitHub Pages project site needs. Everywhere else it is `/`.
+## Production setup
 
-GitHub Pages is what `.github/workflows/deploy.yml` publishes to on every
-push. The three workflows below are manual only: their `on:` block has no
-`push` trigger, so nothing runs until you dispatch it from the Actions
-tab, or add the trigger yourself. Run exactly one of them on push, or two
-deployments will disagree about which build a device sees.
+1. Create a Cloudflare Pages project using Direct Upload. Set its production
+   branch to **`master`**, matching the repository and the workflow's
+   `--branch master`. A different production branch would make uploads previews.
+2. Set the repository variable **`CLOUDFLARE_PAGES_PROJECT`** to that project's
+   exact name. There is no per-run target override.
+3. Set repository secrets **`CLOUDFLARE_API_TOKEN`** (Cloudflare Pages: Edit
+   permission for the account) and **`CLOUDFLARE_ACCOUNT_ID`**.
+4. In that project's **Custom domains**, add **`web.anthias.io`**, complete the
+   Cloudflare DNS association, and confirm that HTTPS is active. The workflow's
+   environment URL documents this address; it does not provision the domain.
+5. Protect `master` with required reviews and CI. Protect the GitHub environment
+   **`cloudflare-production`** and restrict it to `master`.
 
-`public/_redirects` and `public/_headers` carry the rewrite and the cache
-rules for Cloudflare Pages and Netlify. `vercel.json` carries the same
-for Vercel. GitHub Pages ignores all of them.
+`.github/workflows/deploy-cloudflare.yml` tests and builds the app, then uses
+Wrangler to upload `dist/`. Before uploading it checks the Pages API to ensure
+the project has production branch `master` and domain `web.anthias.io`. It runs
+on pushes to `master` and can be dispatched manually from `master`; other refs cannot publish. CI remains separate in
+`ci.yml`. Disable any automatic builds connected directly to the Pages project
+so this workflow is the only publisher.
 
-## Cloudflare Pages
+The optional **`SENTRY_AUTH_TOKEN`** repository secret enables source-map upload
+during this workflow's build. With no token, upload is skipped. Maps are removed
+before publication. The existing analytics integration is bundled in this same
+production build; see the README for its configuration and privacy controls.
 
-The best fit: unmetered bandwidth, a genuine 200 on deep links, and
-per-path cache headers.
+## Routes, headers and caching
 
-1. Create a Pages project (Direct Upload; the workflow builds).
-2. Repository secrets: `CLOUDFLARE_API_TOKEN` (needs the *Cloudflare
-   Pages: Edit* permission) and `CLOUDFLARE_ACCOUNT_ID`.
-3. Actions → *Deploy (Cloudflare Pages)* → Run workflow, giving the
-   project name.
+`public/_redirects` keeps the Cloudflare Pages rule `/* /index.html 200`,
+returning the app shell with a 200 for client routes such as `/manage/settings`
+and `/reset`. Existing static assets take precedence. The build does not
+generate a `404.html` copy.
 
-## Netlify
+`public/_headers` is copied to `dist/_headers` and applied by Pages to static
+responses, including the SPA shell. Its CSP follows web-screens spec §14.2,
+including **`frame-ancestors 'none'`** as an HTTP directive, `nosniff`,
+`no-referrer`, and a Permissions Policy disabling camera, microphone and
+geolocation. The meta CSP stays in `index.html` as well. Neither policy loads
+third-party scripts. The connect policy explicitly names the relay, GA
+Measurement Protocol endpoint and Sentry ingest host; the `https:` allowance also covers operator HLS streams.
+No COOP or COEP headers are required.
 
-Same rewrite and header story, with per-branch preview URLs.
+The service worker and manifest must revalidate (`Cache-Control: no-cache`).
+Content-hashed files under `/assets/` are immutable. The service worker keeps
+the app shell available offline and checks for updates on subsequent visits.
 
-1. Create a site.
-2. Repository secrets: `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID`.
-3. Actions → *Deploy (Netlify)* → Run workflow. Leave *production*
-   unticked for a preview URL, tick it to publish.
+See Cloudflare's [SPA routing documentation](https://developers.cloudflare.com/pages/configuration/serving-pages/)
+and [header configuration](https://developers.cloudflare.com/pages/configuration/headers/).
 
-`netlify.toml` also lets Netlify build the site itself if you would
-rather connect the repository directly than run the workflow.
-
-## Vercel
-
-Equivalent capability. The free tier is non-commercial, which is worth
-checking before a fleet of office screens depends on it.
-
-1. Create a project (no framework preset; `vercel.json` sets the build).
-2. Repository secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`,
-   `VERCEL_PROJECT_ID`.
-3. Actions → *Deploy (Vercel)* → Run workflow.
-
-## Self-hosted
-
-For screens on a LAN with no internet, serve the built `dist/` from
-nginx or Caddy. This is also the honest fix for
-[secure-context.md](secure-context.md): a certificate beats an
-insecure-origin exception.
-
-```nginx
-server {
-  listen 443 ssl;
-  server_name signage.example.com;
-  root /var/www/anthias-web;
-
-  # Every path is a route.
-  location / {
-    try_files $uri /index.html;
-  }
-
-  # The worker gates which build a device runs, so it must revalidate.
-  location = /sw.js {
-    add_header Cache-Control "no-cache";
-  }
-
-  location /assets/ {
-    add_header Cache-Control "public, max-age=31536000, immutable";
-  }
-}
-```
-
-Caddy does the same in four lines, and gets the certificate itself:
-
-```caddy
-signage.example.com {
-  root * /var/www/anthias-web
-  try_files {path} /index.html
-  file_server
-}
-```
-
-Build with `VITE_BASE=/ bun run build` unless the app lives under a
-subpath, in which case set `VITE_BASE` to that subpath.
-
-## Moving between hosts
-
-Storage is per origin. Moving a screen to a different address starts it
-empty: no assets, no settings, no playlist. Take a backup from System
-info first and restore it on the new origin, which rewrites media paths
-to wherever it is running.
+Storage is per origin. Moving an existing screen to `web.anthias.io` starts it
+empty; take a backup from System info first and restore it on the new origin.
