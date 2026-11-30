@@ -63,7 +63,14 @@ export default defineConfig({
     'import.meta.env.VITE_GIT_BRANCH': JSON.stringify(build.branch),
     'import.meta.env.VITE_GIT_COMMIT': JSON.stringify(build.commit),
   },
-  build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? 'hidden' : false },
+  build: {
+    sourcemap: process.env.SENTRY_AUTH_TOKEN ? 'hidden' : false,
+    // Small assets are inlined as data: URLs by default. The CSP in
+    // public/_headers allows data: for images but not fonts
+    // (font-src 'self'), so fonts always ship as files.
+    assetsInlineLimit: (file) =>
+      /\.(woff2?|ttf|otf|eot)$/.test(file) ? false : undefined,
+  },
   // Honour an assigned PORT so the dev server can move off 5173 when
   // something else has it.
   server: { port: Number(process.env.PORT) || 5173 },

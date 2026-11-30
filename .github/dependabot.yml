@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # The Chainguard base images in the Dockerfile, pinned by digest.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

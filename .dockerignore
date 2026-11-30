@@ -1,0 +1,16 @@
+# Only what `bun run build` reads goes into the build context.
+.git
+.github
+.claude
+node_modules
+dist
+dev-dist
+extension/dist
+coverage
+.env
+.env.*
+*.pem
+*.crx
+*.log
+Dockerfile
+.dockerignore

@@ -1,3 +1,13 @@
+# Security headers for every route, from the web screens protocol spec
+# (Anthias docs/web-screens-protocol.md, section 14.2). The Docker image
+# builds its nginx config from this file (docker/nginx-conf.ts), so this
+# is the one place to change them.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://relay.anthias.io wss://relay.anthias.io https://www.google-analytics.com https://o4512299107287040.ingest.us.sentry.io https:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; frame-src https:; worker-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
 # The worker decides when a device picks up a new build, so it must never
 # be served from a stale cache. Everything else is content-hashed and can
 # be cached hard.
