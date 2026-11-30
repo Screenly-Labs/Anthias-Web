@@ -19,6 +19,7 @@ import {
 import { Library } from '../data/library.ts'
 import { LogFile } from '../data/logFile.ts'
 import { setDebugLogging } from '../lib/log.ts'
+import { startTelemetry } from '../platform/analytics.ts'
 import { DocumentStore } from '../data/store.ts'
 import type { AnthiasDb, Asset, Settings } from '../data/types.ts'
 import { OpfsVfs } from '../data/vfs.ts'
@@ -88,6 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={state}>
       <DebugLoggingSync />
+      <Telemetry store={state.store} />
       {children}
     </AppContext.Provider>
   )
@@ -116,6 +118,15 @@ function DebugLoggingSync() {
     return () => logFile.stop()
   }, [debugLogging])
 
+  return null
+}
+
+/** The daily usage event. Reads the document at send time, so turning
+ * on the opt-out takes effect from the next tick without a restart.
+ * Here rather than in the player so an origin counts once whichever
+ * route its tabs are on. */
+function Telemetry({ store }: { store: DocumentStore }) {
+  useEffect(() => startTelemetry(() => store.get()), [store])
   return null
 }
 

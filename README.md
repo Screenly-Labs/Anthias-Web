@@ -89,6 +89,33 @@ Two constraints worth knowing before choosing an origin:
 - Storage is per origin, so moving the player to a different address starts
   every deployed screen empty. Take a backup first.
 
+## Analytics
+
+Like [Anthias](https://github.com/Screenly/Anthias), each player sends one
+anonymous `device_active` event a day to Google Analytics, into the same GA4
+property, with `platform: anthias-web` to tell the two apart. It goes out as
+a single POST to the GA4 Measurement Protocol; no Google script is loaded.
+
+What it contains:
+
+- a random 15-character id kept in this origin's `localStorage`
+  (`anthias-web.device_id`), not derived from anything about the device;
+- the build's version, branch and short commit;
+- the browser's OS family (`chromeos`, `windows`, `linux`, …), the screen
+  size, whether the page is served over HTTPS, and whether audio is muted;
+- the number of enabled assets, in total and by type (image, video, web
+  page).
+
+Never asset names, URLs or titles, the player name, the PIN or anything else
+from the playlist.
+
+To opt out, turn on **Opt out of analytics** in Settings. To ship a build
+with the opt-out on by default, build with `VITE_ANALYTICS_OPT_OUT=true`.
+Nothing is sent from `bun run dev` or `bun test`, only from a production
+build. To check a deployment in GA's DebugView, build with
+`VITE_ANALYTICS_DEBUG=true` (and only for that check). A fork can point at its
+own property with `VITE_ANALYTICS_MEASURE_ID` and `VITE_ANALYTICS_API_SECRET`.
+
 ## Documentation
 
 - [docs/hosting.md](docs/hosting.md) — where to deploy it, and what each host costs you
