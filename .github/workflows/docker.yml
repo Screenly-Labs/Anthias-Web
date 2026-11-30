@@ -1,0 +1,127 @@
+# Builds the nginx image (Dockerfile) for amd64 and arm64 and publishes it
+# to ghcr.io/screenly-labs/anthias-web, signed with cosign keyless and
+# carrying SBOM and provenance attestations.
+#
+#   master       -> :edge
+#   tag v26.8.0  -> :26.8.0 and :latest
+#   pull request -> built and smoke-tested, never pushed
+#
+# The build stage runs on the runner's own platform (the output is static
+# files), so arm64 needs neither QEMU nor an arm runner.
+name: Docker
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/screenly-labs/anthias-web
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=edge,branch=master
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+
+      # There is no .git in the build context, so name the build here.
+      - id: build-info
+        run: |
+          echo "branch=${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          echo "commit=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      # Serve the amd64 image and check it sends what public/_headers
+      # says, before anything is pushed.
+      - name: Build for the smoke test
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: anthias-web:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: |
+          docker run -d --name smoke -p 8080:8080 anthias-web:smoke
+          trap 'docker logs smoke; docker rm -f smoke' EXIT
+          for i in $(seq 20); do curl -fs -o /dev/null http://localhost:8080/ && break; sleep 0.5; done
+
+          check() { # path, then header lines expected verbatim
+            path=$1; shift
+            curl -fsI "http://localhost:8080$path" | tr -d '\r' > headers
+            for want in "$@"; do
+              grep -qixF "$want" headers || { echo "$path: missing '$want'"; cat headers; exit 1; }
+            done
+          }
+          csp=$(grep -m1 -F 'Content-Security-Policy:' public/_headers | sed 's/^ *//')
+          check / "$csp" 'X-Content-Type-Options: nosniff' 'Referrer-Policy: no-referrer' \
+            'Permissions-Policy: camera=(), microphone=(), geolocation=()' 'Content-Type: text/html'
+          check /manage/settings "$csp" 'Content-Type: text/html'
+          check /sw.js "$csp" 'Cache-Control: no-cache'
+          check /manifest.webmanifest 'Cache-Control: no-cache' 'Content-Type: application/manifest+json'
+          asset=$(curl -fs http://localhost:8080/ | grep -o '/assets/[^"]*\.js' | head -n1)
+          check "$asset" "$csp" 'Cache-Control: public, max-age=31536000, immutable'
+
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          build-args: |
+            VITE_GIT_BRANCH=${{ steps.build-info.outputs.branch }}
+            VITE_GIT_COMMIT=${{ steps.build-info.outputs.commit }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - if: github.event_name != 'pull_request'
+        uses: sigstore/cosign-installer@v4
+
+      - name: Sign
+        if: github.event_name != 'pull_request'
+        run: cosign sign --yes "$IMAGE@${{ steps.build.outputs.digest }}"
+
+      - if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true

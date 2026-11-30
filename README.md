@@ -89,6 +89,57 @@ Two constraints worth knowing before choosing an origin:
 - Storage is per origin, so moving the player to a different address starts
   every deployed screen empty. Take a backup first.
 
+## Run with Docker
+
+```bash
+docker run -d --name anthias-web -p 8080:8080 ghcr.io/screenly-labs/anthias-web:latest
+```
+
+Then open `http://localhost:8080`. The image is Chainguard's distroless
+nginx, running as non-root on port 8080, serving the production build
+from the root of the origin. It is published for `linux/amd64` and
+`linux/arm64`: `:latest` and `:<version>` from release tags, `:edge`
+from `master`. Images are signed with cosign (keyless) and carry SBOM
+and provenance attestations:
+
+```bash
+cosign verify ghcr.io/screenly-labs/anthias-web:latest \
+  --certificate-identity-regexp '^https://github.com/Screenly-Labs/Anthias-Web/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+gh attestation verify oci://ghcr.io/screenly-labs/anthias-web:latest \
+  --owner Screenly-Labs
+```
+
+The player needs a secure context (see above), so the container works as
+is only on `localhost`. Anywhere else, put it behind something that
+terminates TLS. The image does not do TLS itself. With
+[Caddy](https://caddyserver.com), which fetches the certificate on its
+own:
+
+```caddy
+signage.example.com {
+	reverse_proxy localhost:8080
+}
+```
+
+nginx inside the container sends the same headers as the hosted build:
+its config is generated from `public/_headers` and `public/_redirects`
+at build time (`docker/nginx-conf.ts`), so the CSP and cache rules only
+need changing there. A proxy in front should pass them through
+unchanged.
+
+To build it yourself:
+
+```bash
+docker build -t anthias-web .
+```
+
+Build arguments: `VITE_SENTRY_DSN`, `VITE_ANALYTICS_MEASURE_ID`,
+`VITE_ANALYTICS_API_SECRET`, `VITE_ANALYTICS_OPT_OUT` and
+`VITE_RELAY_URL` default to the production build's values; pass an empty
+`--build-arg VITE_SENTRY_DSN=` to turn error reporting off. A relay on
+another host also has to be added to `connect-src` in `public/_headers`.
+
 ## Analytics
 
 Like [Anthias](https://github.com/Screenly/Anthias), each player sends one
