@@ -216,6 +216,13 @@ export function Settings() {
               checked={draft.debug_logging}
               onChange={(value) => set('debug_logging', value)}
             />
+            <Toggle
+              name="analytics_opt_out"
+              label="Opt out of analytics"
+              hint="Stops the anonymous daily usage report: version, browser OS, screen size and asset counts by type. Never asset names or URLs."
+              checked={draft.analytics_opt_out}
+              onChange={(value) => set('analytics_opt_out', value)}
+            />
           </div>
         </section>
 

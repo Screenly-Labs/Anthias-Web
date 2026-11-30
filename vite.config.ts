@@ -1,4 +1,5 @@
-import { copyFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { defineConfig } from 'vite'
@@ -30,8 +31,36 @@ function notFoundPage() {
   }
 }
 
+// Stamped into the build for the analytics event's version_name,
+// branch and commit_short (src/platform/analytics.ts). The env vars win
+// so a CI job can name the ref itself.
+function git(...args: string[]): string {
+  try {
+    return execFileSync('git', args, { encoding: 'utf8' }).trim()
+  } catch {
+    return 'unknown'
+  }
+}
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
+  version: string
+}
+const build = {
+  version: process.env.VITE_APP_VERSION ?? pkg.version,
+  branch:
+    process.env.VITE_GIT_BRANCH ??
+    process.env.GITHUB_REF_NAME ??
+    git('rev-parse', '--abbrev-ref', 'HEAD'),
+  commit: process.env.VITE_GIT_COMMIT ?? git('rev-parse', '--short', 'HEAD'),
+}
+
 export default defineConfig({
   base,
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(build.version),
+    'import.meta.env.VITE_GIT_BRANCH': JSON.stringify(build.branch),
+    'import.meta.env.VITE_GIT_COMMIT': JSON.stringify(build.commit),
+  },
   // Honour an assigned PORT so the dev server can move off 5173 when
   // something else has it.
   server: { port: Number(process.env.PORT) || 5173 },

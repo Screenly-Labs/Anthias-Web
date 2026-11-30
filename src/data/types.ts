@@ -72,6 +72,9 @@ export type Settings = {
   audio_muted: boolean
   /** Null disables the gate on the management route. */
   manage_pin: string | null
+  /** Stops the daily anonymous usage event (platform/analytics.ts).
+   * Same name and meaning as in Anthias's anthias.conf. */
+  analytics_opt_out: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -86,6 +89,8 @@ export const DEFAULT_SETTINGS: Settings = {
   debug_logging: false,
   audio_muted: true,
   manage_pin: null,
+  // Off unless the build says otherwise, as in Anthias.
+  analytics_opt_out: import.meta.env.VITE_ANALYTICS_OPT_OUT === 'true',
 }
 
 export type PlaybackError = {
