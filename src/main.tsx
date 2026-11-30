@@ -1,3 +1,5 @@
+import './instrument.ts'
+import * as Sentry from '@sentry/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -14,7 +16,11 @@ import { registerServiceWorker } from './platform/serviceWorker.ts'
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root')
 
-createRoot(root).render(
+createRoot(root, {
+  onUncaughtError: Sentry.reactErrorHandler(),
+  onCaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler(),
+}).render(
   <StrictMode>
     <App />
   </StrictMode>,

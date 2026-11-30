@@ -49,6 +49,7 @@ jobs:
       # subpath the GitHub Pages project site needs would break every URL.
       - run: bun run build
         env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           VITE_BASE: /
 
       - name: Publish
