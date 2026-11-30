@@ -1,7 +1,5 @@
-// Explicit registration so the scope matches the base path on both
-// hosting layouts. On the Pages project site the worker is served from
-// /Anthias-Web/sw.js and can only intercept requests under that path,
-// which is why media URLs are base-relative.
+// Register explicitly so the worker scope matches the application base.
+// Media URLs use that same base to reach the worker fetch handler.
 
 import { BASE } from './paths.ts'
 

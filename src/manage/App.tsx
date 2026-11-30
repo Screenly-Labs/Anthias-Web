@@ -1,9 +1,5 @@
-// Routes.
-//
-// Real paths, not a hash. A static host has no rewrite rules, so a deep
-// link is a file that does not exist: the build answers that with a
-// 404.html carrying the same app, and the service worker serves the
-// shell for any navigation once it is installed.
+// Routes use real paths. Cloudflare Pages serves the app shell for deep links;
+// the service worker serves the precached shell for offline navigations.
 
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 

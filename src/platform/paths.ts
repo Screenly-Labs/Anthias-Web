@@ -1,9 +1,4 @@
-// Every runtime URL goes through here.
-//
-// On the GitHub Pages project site the app lives under /Anthias-Web/,
-// and a service worker can only intercept requests inside its own
-// scope. Media URLs therefore have to be base-relative: a hard-coded
-// /media/... would sail straight past the fetch handler and 404.
+// Runtime URLs share the app base and service worker scope.
 
 // The `?? '/'` matters outside a Vite build (unit tests, a worker that
 // missed the define): without it every media URL becomes

@@ -1,19 +1,9 @@
-# Cloudflare Pages. Manual only: `on` carries no `push`, so this never
-# runs by itself. To make it the live deployment, add
-#
-#   push:
-#     branches: [main]
-#
-# under `on:` here and take it off .github/workflows/deploy.yml, or both
-# will fight over which build a device sees.
 name: Deploy (Cloudflare Pages)
 
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
-    inputs:
-      project:
-        description: Cloudflare Pages project name
-        required: true
 
 permissions:
   contents: read
@@ -24,7 +14,14 @@ concurrency:
 
 jobs:
   deploy:
+    # Manual dispatches from other branches must never publish production.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    environment:
+      name: cloudflare-production
+      url: https://web.anthias.io
+    env:
+      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -36,21 +33,40 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets first."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_PAGES_PROJECT" ]; then
+            echo "Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets and the CLOUDFLARE_PAGES_PROJECT variable first."
             echo "The token needs the Cloudflare Pages: Edit permission."
             exit 1
           fi
 
+      - name: Verify production target
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          bun --eval '
+            const account = encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID);
+            const project = encodeURIComponent(process.env.CLOUDFLARE_PAGES_PROJECT);
+            const response = await fetch(
+              `https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${project}`,
+              { headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } },
+            );
+            if (!response.ok) throw new Error(`Cannot read Pages project: HTTP ${response.status}`);
+            const data = await response.json();
+            if (!data.success || data.result?.production_branch !== "master") {
+              throw new Error("The Pages project production branch must be master.");
+            }
+            if (!data.result.domains?.includes("web.anthias.io")) {
+              throw new Error("Attach web.anthias.io to this Pages project before deploying.");
+            }
+          '
+
       - run: bun install --frozen-lockfile
       - run: bun test
 
-      # Cloudflare Pages serves from the root of its own domain, so the
-      # subpath the GitHub Pages project site needs would break every URL.
       - run: bun run build
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          VITE_BASE: /
 
       - name: Publish
         env:
@@ -58,5 +74,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           bunx wrangler@latest pages deploy dist \
-            --project-name "${{ inputs.project }}" \
-            --branch main
+            --project-name "$CLOUDFLARE_PAGES_PROJECT" \
+            --branch master
