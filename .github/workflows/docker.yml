@@ -113,7 +113,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - if: github.event_name != 'pull_request'
-        uses: sigstore/cosign-installer@v4
+        uses: sigstore/cosign-installer@v4.1.4
 
       - name: Sign
         if: github.event_name != 'pull_request'
