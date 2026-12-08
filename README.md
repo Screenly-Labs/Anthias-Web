@@ -131,7 +131,8 @@ own property with `VITE_ANALYTICS_MEASURE_ID` and `VITE_ANALYTICS_API_SECRET`.
 
 ## Error monitoring
 
-Production builds report JavaScript and React errors to Sentry (`screenly-labs/anthias-web`).
+Production builds report JavaScript and React errors to our self-hosted Sentry
+(`srly/anthias-web` on sentry.srly.io).
 Reports contain standard error types, application bundle stack locations, the package's
 calver release and the Vite build mode. Error messages and non-bundle URLs are removed,
 including all query strings and fragments. All breadcrumbs (including operator-host
@@ -146,12 +147,12 @@ an override, production builds use the Anthias Web project's public DSN. Offline
 screens queue up to 30 already-sanitised reports in IndexedDB and retry when online.
 
 Add the **`SENTRY_AUTH_TOKEN` repository secret** to enable source map uploads in
-all four deploy workflows. Use a token authorised for `screenly-labs/anthias-web`;
+all four deploy workflows. Use a token authorised for `srly/anthias-web` on sentry.srly.io;
 it is used only at build time, never exposed as a `VITE_` variable. Without it,
 builds skip uploading and generate no source maps. With it, hidden maps upload
 through `@sentry/vite-plugin` and are deleted before publishing `dist`.
 
 The bundled SDK needs no external scripts or JavaScript eval. With the web-screens
 spec's meta CSP, keep `script-src 'self'` (plus `wasm-unsafe-eval` for the protocol)
-and allow `https://*.ingest.us.sentry.io` in `connect-src`; the spec's current
+and allow `https://sentry.srly.io` in `connect-src`; the spec's current
 `https:` allowance already covers it. A custom DSN needs its own ingest host allowed.
