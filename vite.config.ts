@@ -144,7 +144,8 @@ export default defineConfig({
     }),
     // With no token, do not generate maps or contact Sentry at build time.
     ...(process.env.SENTRY_AUTH_TOKEN ? [sentryVitePlugin({
-      org: 'screenly-labs',
+      url: 'https://sentry.srly.io/',
+      org: 'srly',
       project: 'anthias-web',
       authToken: process.env.SENTRY_AUTH_TOKEN,
       telemetry: false,

@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/react'
 import { version } from '../package.json'
 import { beforeBreadcrumb, beforeSend } from './lib/errorPrivacy.ts'
 
-const defaultDsn = 'https://4c2e171ff25a302a749a369cd54f28cc@o4512299107287040.ingest.us.sentry.io/4512522722476032'
+const defaultDsn = 'https://2a0c396c7d5ae19fb18002be4cf87c1f@sentry.srly.io/4'
 const dsn = import.meta.env?.VITE_SENTRY_DSN ?? defaultDsn
 
 // Bun has no Vite env; happy-dom in the test runner must not enable Sentry.
